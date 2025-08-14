@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lyric Typer — with Pauses</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121822;
+    --text: #e8f1ff;
+    --muted: #9bb0c7;
+    --accent: #5cd2ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 20% -10%, #132032 0%, #0b0f14 55%);
+    color: var(--text);
+    line-height: 1.4;
+    min-height: 100vh;
+    display: grid;
+    place-items: start center;
+    padding: 28px 16px 48px;
+  }
+  .app {
+    width: 100%;
+    max-width: 900px;
+    background: linear-gradient(180deg, #152236, #0e1521);
+    border: 1px solid #20324a;
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 1px rgba(92, 210, 255, 0.06) inset,
+      0 18px 60px rgba(0, 0, 0, 0.5),
+      0 10px 30px rgba(20, 40, 80, 0.35);
+    overflow: hidden;
+  }
+  header {
+    padding: 16px 18px;
+    background: rgba(92, 210, 255, 0.06);
+    border-bottom: 1px solid #20324a;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  header .tip {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .wrap {
+    display: grid;
+    gap: 16px;
+    padding: 18px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    resize: vertical;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid #22334a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    outline: none;
+    transition: border 0.2s ease;
+  }
+  textarea:focus { border-color: var(--accent); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  button {
+    border: 1px solid #2b425d;
+    background: #142033;
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.06s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  button:hover { border-color: var(--accent); }
+  button:active { transform: translateY(1px); }
+  .muted {
+    color: var(--muted);
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  /* Output stage */
+  .stage {
+    min-height: 160px;
+    padding: 22px 18px;
+    background:
+      radial-gradient(400px 120px at 20% 0%, rgba(92,210,255,0.08), transparent 50%),
+      linear-gradient(180deg, #0a111c, #0a111c);
+    border: 1px solid #1b2a40;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Glowing text style */
+  .glow {
+    font-size: clamp(22px, 4.2vw, 34px);
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-shadow:
+      0 0 1px rgba(255,255,255,0.25),
+      0 0 6px rgba(92,210,255,0.35),
+      0 0 18px rgba(92,210,255,0.25),
+      0 0 40px rgba(92,210,255,0.12);
+    filter: drop-shadow(0 4px 20px rgba(92,210,255,0.12));
+    white-space: pre-wrap;
+  }
+  .caret {
+    display: inline-block;
+    width: 0.6ch;
+    border-bottom: 3px solid var(--accent);
+    margin-left: 2px;
+    transform: translateY(4px);
+    animation: blink 1.02s steps(1, end) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .small {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .kbd {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid #2b425d;
+    background: #0f1724;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 20px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Lyric Typer</h1>
+      <div class="tip">
+        TIP: Use <span class="kbd">(,)</span> to pause for <strong>0.1 seconds</strong> and <span class="kbd">(.)</span> to pause for <strong>1 second</strong>.
+      </div>
+    </header>
+
+    <div class="wrap">
+      <label for="lyrics" class="small">Write your lyrics below. Pauses must include the parentheses: <span class="kbd">(,)</span> or <span class="kbd">(.)</span>.</label>
+      <textarea id="lyrics" placeholder="Example:
+Hello(,) world!
+This is neon typing(.)
+Pretty cool, right?"></textarea>
+
+      <div class="controls">
+        <button id="runBtn">▶ Run</button>
+        <button id="stopBtn" title="Stop typing">■ Stop</button>
+        <button id="clearBtn" title="Clear output">✕ Clear</button>
+        <span class="muted">Typing speed:
+          <span class="kbd" id="speedLabel">30 ms/char</span>
+        </span>
+        <input id="speed" type="range" min="10" max="120" value="30" step="5" aria-label="Typing speed (ms per character)" />
+      </div>
+
+      <div class="stage">
+        <div id="output" class="glow"></div>
+        <span id="caret" class="caret" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const textarea = document.getElementById('lyrics');
+  const out = document.getElementById('output');
+  const caret = document.getElementById('caret');
+  const runBtn = document.getElementById('runBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const speed = document.getElementById('speed');
+  const speedLabel = document.getElementById('speedLabel');
+
+  // Pause durations (in milliseconds)
+  const PAUSE_COMMA = 100;   // (,) -> 0.1s
+  const PAUSE_DOT   = 1000;  // (.) -> 1s
+
+  let stopFlag = false;
+  let running = false;
+
+  speed.addEventListener('input', () => {
+    speedLabel.textContent = `${speed.value} ms/char`;
+  });
+
+  clearBtn.addEventListener('click', () => {
+    out.textContent = '';
+    textarea.value = '';
+    textarea.focus();
+  });
+
+  stopBtn.addEventListener('click', () => {
+    stopFlag = true;
+  });
+
+  runBtn.addEventListener('click', async () => {
+    if (running) return;
+    const text = textarea.value || '';
+    out.textContent = '';
+    stopFlag = false;
+    running = true;
+    caret.style.display = 'inline-block';
+
+    // Type it out character by character, interpreting (,) and (.)
+    try {
+      await typeWithPauses(text);
+    } finally {
+      running = false;
+      caret.style.display = 'inline-block';
+    }
+  });
+
+  function sleep(ms) {
+    return new Promise(res => setTimeout(res, ms));
+  }
+
+  async function typeWithPauses(text) {
+    // We stream characters; when we see "(,)" or "(.)" we insert a pause and skip those 3 characters.
+    for (let i = 0; i < text.length; i++) {
+      if (stopFlag) { caret.style.display = 'inline-block'; return; }
+
+      const ch = text[i];
+
+      // Check for pause token starting at i: must be "(" + ","/"." + ")"
+      if (
+        ch === '(' &&
+        i + 2 < text.length &&
+        (text[i + 1] === ',' || text[i + 1] === '.') &&
+        text[i + 2] === ')'
+      ) {
+        const pause = (text[i + 1] === ',') ? PAUSE_COMMA : PAUSE_DOT;
+        await sleep(pause);
+        i += 2; // skip over "(,)" or "(.)"
+        continue;
+      }
+
+      // Render character (preserve newlines as real newlines; CSS will wrap)
+      out.textContent += ch;
+
+      // Per-character typing delay
+      await sleep(Number(speed.value));
+    }
+  }
+
+  // Handy demo text
+  if (!textarea.value.trim()) {
+    textarea.value =
+`Neon nights(,) and city lights
+We hum a tune(.)
+Hold your breath(,) then let it out(,)(,) slowly(.)
+This is the chorus(,) glowing on the screen(.)`;
+  }
+})();
+</script>
+</body>
+</html>
